@@ -355,6 +355,9 @@ function doPost(e) {
   if (body.staffPw !== undefined) {
     if (!staffOk_(body.staffPw)) return jsonOut({ ok: false, error: 'bad_password' });
     const staffAct = String(body.action || '');
+    if (staffAct === '設定時段') {
+      return staffSetSlot_({ pw: body.staffPw, setslot: body.orderId, slot: body.slot });
+    }
     if (['開放修改', '收回修改'].indexOf(staffAct) < 0) return jsonOut({ ok: false, error: 'bad_action' });
     const oid = String(body.orderId || '').trim();
     if (!oid) return jsonOut({ ok: false, error: 'no_order_id' });

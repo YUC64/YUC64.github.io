@@ -372,8 +372,11 @@
       const slot = sel.value;
       sel.disabled = true;
       try {
-        const url = `${ENDPOINT}?staff=1&pw=${encodeURIComponent(S.pw)}&setslot=${encodeURIComponent(oid)}&slot=${encodeURIComponent(slot)}&t=${Date.now()}`;
-        const res = await fetch(url, { cache: 'no-store' });
+        const res = await fetch(ENDPOINT, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ staffPw: S.pw, action: '設定時段', orderId: oid, slot: slot }),
+        });
         const data = await res.json();
         if (!data.ok) throw new Error(data.error || 'failed');
         await refresh();
