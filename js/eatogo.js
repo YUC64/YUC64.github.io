@@ -267,50 +267,58 @@
   function bump(g, name, qty) {
     const k = String(name || '').trim();
     if (!k) return;
-    g.count[k] = (g.count[k] || 0) + num(qty);
-    g.total += num(qty);
+    g[k] = (g[k] || 0) + num(qty);
   }
+  const rowsOf = (map) => Object.entries(map).map(([name, qty]) => ({ name, qty }))
+    .sort((a, b) => b.qty - a.qty || a.name.localeCompare(b.name));
+
+  /* 套餐要拆成「每一道菜」逐道統計（師傅看套餐名稱不好出餐），
+     加購、單點另列一組。 */
   function buildSummary() {
     const slots = {};
     S.orders.filter((o) => !isCancelled(o)).forEach((o) => {
       const key = `${o.date.replace(/-/g, '/')} ${o.time}`;
-      const g = slots[key] || (slots[key] = { orders: 0, total: 0, count: {} });
+      const g = slots[key] || (slots[key] = { orders: 0, sets: 0, setDish: {}, extra: {} });
       g.orders += 1;
       (o.items || []).forEach((it) => {
-        if (isFreePriced(it)) { bump(g, it.n.replace(/^\[優惠餐點\]\s*/, ''), it.q); return; }
+        if (isFreePriced(it)) { bump(g.extra, it.n.replace(/^\[優惠餐點\]\s*/, ''), it.q); return; }
         const hasSet = (it.fixed && it.fixed.length) || (it.add && it.add.length);
         if (hasSet) {
-          bump(g, it.n + '（套餐）', it.q);
-          (it.fixed || []).forEach((f) => bump(g, f[0], f[1] * num(it.q)));
-          (it.add || []).forEach((f) => bump(g, f[0], f[1] * num(it.q)));
+          g.sets += num(it.q);
+          (it.fixed || []).forEach((f) => bump(g.setDish, f[0], f[1] * num(it.q)));
+          (it.add || []).forEach((f) => bump(g.extra, f[0], f[1] * num(it.q)));
         } else {
-          bump(g, it.n, it.q);
+          bump(g.extra, it.n, it.q);       // 單點、飲料、提袋…
         }
       });
     });
     Object.keys(slots).forEach((k) => {
-      slots[k].rows = Object.entries(slots[k].count)
-        .map(([name, qty]) => ({ name, qty }))
-        .sort((a, b) => b.qty - a.qty || a.name.localeCompare(b.name));
+      slots[k].setRows = rowsOf(slots[k].setDish);
+      slots[k].extraRows = rowsOf(slots[k].extra);
+      slots[k].dishes = slots[k].setRows.reduce((s, r) => s + r.qty, 0) + slots[k].extraRows.reduce((s, r) => s + r.qty, 0);
     });
     return { slots, keys: Object.keys(slots).sort() };
   }
   function summaryHTML() {
     const k = buildSummary();
-    const totalAll = k.keys.reduce((s, key) => s + k.slots[key].total, 0);
+    const totalAll = k.keys.reduce((s, key) => s + k.slots[key].dishes, 0);
+    const totalOrders = k.keys.reduce((s, key) => s + k.slots[key].orders, 0);
     const now = new Date().toLocaleString('zh-TW', { hour12: false });
+    const rowHTMLsk = (r) => `<div class="sk-row"><span class="sk-name">${esc(r.name)}</span><span class="sk-qty">${r.qty}</span></div>`;
     const sections = k.keys.map((key) => {
       const g = k.slots[key];
       return `<section class="sk-slot">
-          <h3 class="sk-slothead">${esc(key)}<span class="sk-slotmeta">${g.orders} 張・${g.total} 份</span></h3>
-          ${g.rows.map((r) => `<div class="sk-row"><span class="sk-name">${esc(r.name)}</span><span class="sk-qty">${r.qty}</span></div>`).join('') || '<p class="sk-empty">（此為空）</p>'}
+          <h3 class="sk-slothead">${esc(key)}<span class="sk-slotmeta">${g.orders} 張${g.sets ? `・套餐 ${g.sets} 套` : ''}・共 ${g.dishes} 份</span></h3>
+          ${g.setRows.length ? `<p class="sk-subhead">套餐菜色（每套逐道）</p>${g.setRows.map(rowHTMLsk).join('')}` : ''}
+          ${g.extraRows.length ? `<p class="sk-subhead">${g.setRows.length ? '加購／單點／其他' : '單點'}</p>${g.extraRows.map(rowHTMLsk).join('')}` : ''}
+          ${!g.setRows.length && !g.extraRows.length ? '<p class="sk-empty">（此為空）</p>' : ''}
         </section>`;
     }).join('');
     return `<div class="sk-head">
         <div>
           <p class="caps">Kitchen · 外帶</p>
           <h2>出餐彙總</h2>
-          <p class="sk-sub">${esc(now)}・有效訂單 ${k.keys.reduce((s, x) => s + k.slots[x].orders, 0)} 張・共 ${totalAll} 份（含附贈、加購）</p>
+          <p class="sk-sub">${esc(now)}・有效訂單 ${totalOrders} 張・共 ${totalAll} 道（套餐已逐道拆開，含附贈、加購）</p>
         </div>
         <div class="sk-actions">
           <button data-sk-print>列印</button>
