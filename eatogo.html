@@ -51,6 +51,15 @@
   .tag-add  { border-color: rgba(166,124,82,.5); color: #8A6035; }
   .print-head { display: none; }
 
+  /* 取餐時段分組標題 */
+  .slot-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem;
+    padding: .55rem .25rem .5rem; margin-top: .4rem;
+    border-bottom: 1.5px solid var(--ink); }
+  .slot-head:first-child { margin-top: 0; }
+  .slot-head h3 { font-family: "Noto Serif TC", ui-serif, Georgia, serif; font-size: 15px; letter-spacing: .1em; line-height: 1.2; }
+  .slot-meta { font-size: 10px; letter-spacing: .12em; color: var(--mute); white-space: nowrap; }
+  .slot-group { break-inside: avoid-page; }
+
   /* ── 出餐彙總面板（比照 staff-kitchen 內場出單） ── */
   #summaryPanel{position:fixed;inset:0;z-index:80;background:rgba(23,20,15,.45);display:none;padding:16px}
   #summaryPanel.open{display:block}
@@ -180,7 +189,7 @@
                class="field w-full sm:w-64" style="padding:.45rem 0;font-size:11.5px">
         <select id="sortBy" class="field w-auto shrink-0 cursor-pointer" style="padding:.45rem 1.2rem .45rem 0;font-size:11.5px">
           <option value="time">取餐時間（早→晚）</option>
-          <option value="recent">下單時間（新→舊）</option>
+          <option value="time-desc">取餐時間（晚→早）</option>
         </select>
       </div>
     </div>

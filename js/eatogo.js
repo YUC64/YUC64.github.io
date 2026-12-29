@@ -85,8 +85,8 @@
         .concat((o.items || []).map((it) => it.n)).join(' ').toLowerCase();
       return hay.includes(q);
     });
-    if (S.sort === 'recent') {
-      arr.sort((a, b) => String(b.created).localeCompare(String(a.created)));
+    if (S.sort === 'time-desc') {
+      arr.sort((a, b) => (b.date + ' ' + b.time).localeCompare(a.date + ' ' + a.time) || String(a.id).localeCompare(String(b.id)));
     } else {
       arr.sort((a, b) => (a.date + ' ' + a.time).localeCompare(b.date + ' ' + b.time) || String(a.id).localeCompare(String(b.id)));
     }
@@ -158,6 +158,13 @@
     </article>`;
   }
 
+  const WEEK = ['日', '一', '二', '三', '四', '五', '六'];
+  function weekday(dateStr) {
+    const d = new Date(String(dateStr) + 'T00:00:00');
+    return isNaN(d) ? '' : '（' + WEEK[d.getDay()] + '）';
+  }
+
+  /* 依「取餐時間」分組（2027/02/04 11:00 …），每組顯示 張數與金額 */
   function render() {
     renderTabs();
     const list = filtered();
@@ -171,10 +178,27 @@
     $('#statD2').textContent = d2.length ? `${d2.length} 筆` : '0 筆';
     $('#snapInfo').textContent = '快照 ' + String(SNAP.fetchedAt || '');
 
-    $('#list').innerHTML = list.map(rowHTML).join('');
+    const groups = [];
+    list.forEach((o) => {
+      const key = o.date + ' ' + o.time;
+      let g = groups[groups.length - 1];
+      if (!g || g.key !== key) { g = { key, date: o.date, time: o.time, items: [] }; groups.push(g); }
+      g.items.push(o);
+    });
+    $('#list').innerHTML = groups.map((g) => {
+      const amt = g.items.reduce((s, o) => s + num(o.total), 0);
+      const qty = g.items.reduce((s, o) => s + (o.items || []).reduce((t, it) => t + num(it.q), 0), 0);
+      return `<section class="slot-group">
+        <div class="slot-head">
+          <h3>${esc(g.date.replace(/-/g, '/'))}${weekday(g.date)} ${esc(g.time)}</h3>
+          <span class="slot-meta">${g.items.length} 張・${qty} 件・${money(amt)}</span>
+        </div>
+        <div class="mt-2 space-y-2">${g.items.map(rowHTML).join('')}</div>
+      </section>`;
+    }).join('');
     $('#empty').classList.toggle('hidden', list.length > 0);
     $('#listHead').classList.toggle('is-empty', list.length === 0);
-    $('#listInfo').textContent = `顯示 ${list.length} / ${S.orders.length} 筆`;
+    $('#listInfo').textContent = `顯示 ${list.length} / ${S.orders.length} 筆・${groups.length} 個取餐時段`;
 
     const ssel = $('#sortBy'); if (ssel) ssel.value = S.sort;
 
