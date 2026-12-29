@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>外帶訂單看板（饗帶走）｜饗泰多 2027 除夕預點餐</title>
+<link rel="icon" type="image/png" href="assets/img/favicon.png">
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500&family=Noto+Serif+TC:wght@300;400;600&display=swap" rel="stylesheet">
+<script>
+  tailwind.config = {
+    theme: { extend: {
+      colors: {
+        paper: { DEFAULT: '#FAF7F2', 2: '#F2ECE2' },
+        ink:   { DEFAULT: '#17140F', soft: '#3B362E', mute: '#7C7469' },
+        gold:  { DEFAULT: '#A67C52', soft: '#C9A87C' },
+        thai:  { red: '#B23A31', green: '#2C6E52' },
+        brand: { DEFAULT: '#FFD400' },
+      },
+      fontFamily: { sans: ['"Noto Sans TC"','system-ui','sans-serif'], serif: ['"Noto Serif TC"','ui-serif','Georgia','serif'] },
+    } },
+  };
+</script>
+<link rel="stylesheet" href="assets/css/style.css?v=20261201a">
+<style>
+  /* 只有看板用得到的樣式（與 staff.html 同一套） */
+  .kpi { border: 1px solid var(--line); background: #fff; padding: 1.1rem 1.25rem; }
+  .kpi .v { font-family: "Noto Serif TC", serif; font-size: 26px; letter-spacing: .02em; line-height: 1.15; }
+  .kpi .k { font-size: 10px; letter-spacing: .28em; color: var(--gold); margin-bottom: .35rem; }
+  .badge { display: inline-flex; align-items: center; gap: .3rem; padding: .2rem .5rem; font-size: 10.5px; letter-spacing: .1em; border: 1px solid transparent; }
+  .badge-new { background: rgba(44,110,82,.1); color: #2C6E52; border-color: rgba(44,110,82,.22); }
+  .row { border: 1px solid var(--line); background: #fff; transition: border-color .4s var(--ease), box-shadow .4s var(--ease); }
+  .row:hover { border-color: rgba(23,20,15,.3); }
+  .row.open { border-color: var(--ink); }
+  .row-grid { display: grid; grid-template-columns: 1fr; gap: .5rem; }
+  @media (min-width: 900px) {
+    .row-grid { grid-template-columns: 158px 1fr 118px 96px 88px 104px; align-items: center; gap: 1rem; }
+  }
+  .muted { color: var(--mute); }
+  .mono { font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+  .detail { border-top: 1px solid var(--line-soft); }
+  .list-head { display: none; }
+  @media (min-width: 900px) { .list-head { display: block; } }
+  .list-head.is-empty { display: none !important; }
+  .tag { display: inline-block; font-size: 9.5px; letter-spacing: .08em; padding: 0 .35rem; margin-left: .35rem;
+         border: 1px solid rgba(23,20,15,.2); color: var(--ink-soft); vertical-align: 1px; }
+  .tag-free { border-color: rgba(44,110,82,.35); color: #2C6E52; }
+  .tag-add  { border-color: rgba(166,124,82,.5); color: #8A6035; }
+  .print-head { display: none; }
+
+  /* ── 出餐彙總面板（比照 staff-kitchen 內場出單） ── */
+  #summaryPanel{position:fixed;inset:0;z-index:80;background:rgba(23,20,15,.45);display:none;padding:16px}
+  #summaryPanel.open{display:block}
+  #summaryPanel .sk-head{background:#FAF7F2;border:1px solid rgba(23,20,15,.14);border-bottom:0;
+    padding:14px 18px;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;
+    max-width:760px;margin:0 auto}
+  #summaryPanel h2{font-family:var(--serif,serif);font-size:20px;letter-spacing:.1em;margin:4px 0 0}
+  .sk-sub{font-size:11px;color:#6b6357;margin-top:4px}
+  .sk-actions{display:flex;gap:8px}
+  .sk-actions button{border:1px solid rgba(23,20,15,.2);background:transparent;padding:7px 14px;
+    font-size:11px;letter-spacing:.12em;transition:.2s}
+  .sk-actions button:hover{background:#17140F;color:#fff}
+  .sk-body{background:#fff;border:1px solid rgba(23,20,15,.14);max-width:760px;margin:0 auto;
+    padding:8px 18px 22px;overflow:auto;max-height:calc(100vh - 150px)}
+  .sk-slot{margin-top:14px}
+  .sk-slothead{display:flex;align-items:baseline;justify-content:space-between;gap:10px;
+    font-size:15px;font-weight:800;letter-spacing:.08em;color:#17140F;
+    border-bottom:2px solid #17140F;padding-bottom:6px;margin-bottom:2px}
+  .sk-slotmeta{font-size:10.5px;font-weight:400;letter-spacing:.06em;color:#6b6357}
+  .sk-row{display:flex;align-items:baseline;justify-content:space-between;gap:14px;
+    padding:11px 0;border-bottom:1px dashed rgba(23,20,15,.1);font-size:15px}
+  .sk-name{flex:1;min-width:0;font-weight:600}
+  .sk-qty{font-size:19px;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .sk-empty{padding:16px 0;text-align:center;color:#6b6357;font-size:12px}
+
+  @media print {
+    @page { margin: 12mm; size: A4; }
+    header, .no-print, footer, #staffLock, #tabs, #search, #sortBy,
+    #btnPrint, #btnExport, #btnSummary, #btnLogout, #btnRefresh, #listHead { display: none !important; }
+    html, body { background: #fff !important; height: auto !important; overflow: visible !important; }
+    #staffApp .kpi, #staffApp .grid > .kpi { display: none !important; }
+    .print-head { display: block !important; margin-bottom: 10px; border-bottom: 2px solid #17140F; padding-bottom: 8px; }
+    .print-head h2 { font-family: "Noto Serif TC", serif; font-size: 17px; letter-spacing: .1em; margin: 0; }
+    .print-head p { font-size: 10.5px; color: #555; margin: 4px 0 0; letter-spacing: .08em; }
+    .row { break-inside: avoid; page-break-inside: avoid; border: 1px solid #ddd !important;
+           margin-bottom: 6px; padding: 8px 10px !important; box-shadow: none !important; }
+    .detail, #list .detail.hidden { display: block !important; overflow: visible !important; max-height: none !important; }
+    .row, .row * { white-space: normal !important; overflow: visible !important; }
+    .row .row-grid { grid-template-columns: 148px 1fr 110px 84px 74px !important; gap: .4rem 1rem !important; }
+    .row .hidden { display: block !important; }
+    .row .col-date.col-date { display: none !important; }
+    a { text-decoration: none !important; color: #17140F !important; }
+  }
+
+  /* 出餐彙總列印（只印面板） */
+  @media print {
+    body.sk-printing #staffLock, body.sk-printing #staffApp,
+    body.sk-printing > *:not(#summaryPanel) { display: none !important; }
+    body.sk-printing #summaryPanel { width: auto !important; max-width: 100% !important; margin: 0 !important;
+      padding: 0 6mm !important; box-sizing: border-box !important; position: static !important; inset: auto !important;
+      display: block !important; background: #fff !important; height: auto !important }
+    body.sk-printing #summaryPanel .sk-head { max-width: none; border: 0; background: #fff; padding: 0 0 10px;
+      border-bottom: 2px solid #17140F }
+    body.sk-printing #summaryPanel .sk-body { max-height: none !important; max-width: 100% !important; width: auto !important;
+      border: 0; padding: 6px 0 0; overflow: visible !important }
+    body.sk-printing .sk-actions { display: none !important }
+    body.sk-printing .sk-row { font-size: 14px; padding: 7px 0; break-inside: avoid; page-break-inside: avoid }
+    body.sk-printing .sk-qty { font-size: 16px }
+    body.sk-printing .sk-slot { break-inside: avoid }
+  }
+</style>
+</head>
+<body class="font-sans text-ink antialiased">
+
+<!-- ══════════════ 密碼鎖 ══════════════ -->
+<section id="staffLock" class="flex min-h-[100svh] items-center justify-center px-5">
+  <div class="w-full max-w-[380px]">
+    <img src="assets/img/logo.png" alt="饗泰多 SIAM MORE" class="mx-auto h-8 w-auto">
+    <div class="mt-8 border border-[rgba(23,20,15,.13)] bg-white px-7 py-8">
+      <p class="caps">Staff Only</p>
+      <h1 class="serif mt-2 text-[20px] tracking-[.12em]">外帶訂單看板</h1>
+      <p class="mt-2 text-[11px] leading-relaxed text-ink-mute">饗帶走（外帶）已確認訂單・2027/2/4–2/5 取餐。請輸入員工密碼。此頁含客人姓名與電話，請勿外傳連結。</p>
+      <form id="pwForm" class="mt-6">
+        <label class="block">
+          <span class="field-label">員工密碼</span>
+          <input id="pwInput" type="password" class="field" autocomplete="current-password" placeholder="••••••••" required>
+        </label>
+        <label class="mt-4 flex items-center gap-2 text-[11px] text-ink-mute">
+          <input id="pwRemember" type="checkbox" class="h-3.5 w-3.5 accent-[#17140F]">
+          在這台裝置記住（下次不用再輸入）
+        </label>
+        <button type="submit" class="btn btn-solid mt-6 w-full text-[11.5px]">進入看板</button>
+        <p id="pwMsg" class="mt-3 hidden text-[11.5px] leading-relaxed text-thai-red"></p>
+      </form>
+    </div>
+    <p class="mt-5 flex justify-center gap-5 text-center text-[9.5px] tracking-[.2em] text-ink-mute">
+      <a href="staff.html" class="transition hover:text-ink">← 除夕訂單看板</a>
+      <a href="./" class="transition hover:text-ink">回到點餐頁</a>
+    </p>
+  </div>
+</section>
+
+<!-- ══════════════ 看板 ══════════════ -->
+<div id="staffApp" class="hidden">
+  <header class="sticky top-0 z-30 border-b border-[rgba(23,20,15,.12)] bg-paper/95 backdrop-blur-md">
+    <div class="mx-auto flex max-w-[1240px] flex-wrap items-center gap-3 px-5 py-3.5 sm:px-8">
+      <img src="assets/img/logo.png" alt="饗泰多" class="h-6 w-auto">
+      <div>
+        <p class="serif text-[13px] tracking-[.22em]">外帶訂單看板<span class="ml-2 text-[10px] tracking-[.12em] text-ink-mute">饗帶走・2027/2/4–2/5 取餐</span></p>
+      </div>
+      <div class="ml-auto flex flex-wrap items-center gap-2">
+        <span id="snapInfo" class="hidden text-[9.5px] tracking-[.14em] text-ink-mute sm:inline"></span>
+        <a href="staff.html" class="btn btn-line px-3.5 py-2 text-[10.5px] no-print">除夕訂單看板</a>
+        <button id="btnSummary" class="btn btn-line px-3.5 py-2 text-[10.5px] no-print">出餐彙總</button>
+        <button id="btnPrint" class="btn btn-line px-3.5 py-2 text-[10.5px] no-print">列印</button>
+        <button id="btnExport" class="btn btn-solid px-3.5 py-2 text-[10.5px] no-print">匯出 CSV</button>
+        <button id="btnLogout" class="btn px-2 py-2 text-[10.5px] text-ink-mute no-print hover:text-ink">登出</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-[1240px] px-5 pb-24 pt-6 sm:px-8">
+
+    <!-- KPI -->
+    <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div class="kpi"><p class="k">有效訂單</p><p id="statActive" class="v">—</p></div>
+      <div class="kpi"><p class="k">總金額</p><p id="statMoney" class="v">—</p></div>
+      <div class="kpi"><p class="k">2/4 取餐</p><p id="statD1" class="v">—</p></div>
+      <div class="kpi"><p class="k">2/5 取餐</p><p id="statD2" class="v">—</p></div>
+    </div>
+
+    <!-- 工具列 -->
+    <div class="mt-6 flex flex-wrap items-center gap-3 border-b border-[rgba(23,20,15,.12)] pb-3 no-print">
+      <div id="tabs" class="flex flex-wrap items-center gap-1"></div>
+      <div class="ml-auto flex flex-1 items-center gap-2 sm:flex-none">
+        <input id="search" type="search" placeholder="搜尋姓名／電話／訂單編號／餐點"
+               class="field w-full sm:w-64" style="padding:.45rem 0;font-size:11.5px">
+        <select id="sortBy" class="field w-auto shrink-0 cursor-pointer" style="padding:.45rem 1.2rem .45rem 0;font-size:11.5px">
+          <option value="time">取餐時間（早→晚）</option>
+          <option value="recent">下單時間（新→舊）</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="mt-3 flex items-center justify-between gap-3 no-print">
+      <p id="listInfo" class="text-[10px] tracking-[.16em] text-ink-mute"></p>
+      <p class="text-[10px] tracking-[.12em] text-ink-mute">唯讀快照・不含除夕訂單資料</p>
+    </div>
+
+    <!-- 列印抬頭 -->
+    <div class="print-head">
+      <h2>饗泰多【台中麗寶店】饗帶走・已確認外帶訂單（2027/2/4–2/5 取餐）</h2>
+      <p id="printSub"></p>
+    </div>
+
+    <!-- 表頭（桌機） -->
+    <div id="listHead" class="list-head mt-4 px-4 pb-2 text-[9.5px] tracking-[.22em] text-ink-mute">
+      <div class="row-grid">
+        <span>訂單編號</span><span>收件者</span><span>取餐時間</span><span>金額</span><span>狀態</span><span class="col-date">下單</span>
+      </div>
+    </div>
+
+    <div id="list" class="mt-2 space-y-2"></div>
+
+    <div id="empty" class="hidden py-20 text-center">
+      <p class="serif text-[15px] tracking-[.14em] text-ink-mute">目前沒有符合的訂單</p>
+    </div>
+  </main>
+
+  <footer class="border-t border-[rgba(23,20,15,.1)] py-6 text-center text-[9px] tracking-[.18em] text-ink-mute">
+    饗泰多 2027 除夕預點餐・外帶訂單（饗帶走）員工專用　
+    <a href="staff.html" class="ml-2 underline-offset-4 hover:underline">除夕訂單看板</a>
+  </footer>
+</div>
+
+<!-- ══════════════ 出餐彙總 ══════════════ -->
+<div id="summaryPanel" aria-hidden="true"></div>
+
+<script src="js/config.js?v=20261201a"></script>
+<script src="js/eatogo-data.js?v=20261229a"></script>
+<script src="js/eatogo.js?v=20261229a"></script>
+</body>
+</html>
