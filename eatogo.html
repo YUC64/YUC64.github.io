@@ -165,9 +165,10 @@
       <div class="ml-auto flex flex-wrap items-center gap-2">
         <span id="snapInfo" class="hidden text-[9.5px] tracking-[.14em] text-ink-mute sm:inline"></span>
         <a href="staff.html" class="btn btn-line px-3.5 py-2 text-[10.5px] no-print">除夕訂單看板</a>
+        <button id="btnAddOrder" class="btn btn-solid px-3.5 py-2 text-[10.5px] no-print">輸入訂單</button>
         <button id="btnSummary" class="btn btn-line px-3.5 py-2 text-[10.5px] no-print">出餐彙總</button>
         <button id="btnPrint" class="btn btn-line px-3.5 py-2 text-[10.5px] no-print">列印</button>
-        <button id="btnExport" class="btn btn-solid px-3.5 py-2 text-[10.5px] no-print">匯出 CSV</button>
+        <button id="btnExport" class="btn btn-line px-3.5 py-2 text-[10.5px] no-print">匯出 CSV</button>
         <button id="btnLogout" class="btn px-2 py-2 text-[10.5px] text-ink-mute no-print hover:text-ink">登出</button>
       </div>
     </div>
@@ -230,8 +231,13 @@
 <!-- ══════════════ 出餐彙總 ══════════════ -->
 <div id="summaryPanel" aria-hidden="true"></div>
 
+<!-- ══════════════ 手動輸入訂單 ══════════════ -->
+<div id="orderModal" style="display:none" class="fixed inset-0 z-[60] items-end justify-center bg-ink/55 backdrop-blur-sm sm:items-center sm:p-6 no-print">
+  <div id="orderModalBox" class="max-h-[92vh] w-full max-w-[680px] overflow-y-auto bg-white shadow-[0_30px_120px_-40px_rgba(23,20,15,.7)]"></div>
+</div>
+
 <script src="js/config.js?v=20261201a"></script>
 <script src="js/eatogo-data.js?v=20261229a"></script>
-<script src="js/eatogo.js?v=20261229a"></script>
+<script src="js/eatogo.js?v=20261230a"></script>
 </body>
 </html>
